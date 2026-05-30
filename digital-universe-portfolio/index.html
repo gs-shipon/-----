@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Digital Universe — Frontend Developer Portfolio. Explore a living cosmic interface built with HTML, CSS, and JavaScript." />
+  <meta name="theme-color" content="#0a0e1a" />
+  <meta name="author" content="Alex Nova" />
+  <title>Digital Universe | Frontend Developer Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            void: '#050810',
+            cosmos: '#0a0e1a',
+            nebula: '#1a1035',
+            cyan: { glow: '#00f0ff', dim: '#00a8b5' },
+            magenta: { glow: '#ff00aa', dim: '#b8007a' },
+            gold: { glow: '#ffd700', dim: '#b8960a' },
+          },
+          fontFamily: {
+            hud: ['Orbitron', 'sans-serif'],
+            mono: ['Share Tech Mono', 'monospace'],
+            body: ['Rajdhani', 'sans-serif'],
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
+            'orbit': 'orbit 20s linear infinite',
+            'float': 'float 6s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/universe.css" />
+</head>
+<body class="bg-void text-white font-body overflow-x-hidden antialiased selection:bg-cyan-glow/30 selection:text-white">
+
+  <!-- Skip link -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Custom Cursor -->
+  <div id="cursor" class="cursor-system" aria-hidden="true">
+    <div class="cursor-ring"></div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-trail"></div>
+  </div>
+
+  <!-- HUD Overlay -->
+  <div class="hud-overlay fixed inset-0 pointer-events-none z-[90]" aria-hidden="true">
+    <div class="hud-corner hud-tl"></div>
+    <div class="hud-corner hud-tr"></div>
+    <div class="hud-corner hud-bl"></div>
+    <div class="hud-corner hud-br"></div>
+    <div class="scan-lines"></div>
+    <div class="hud-status font-mono text-[10px] text-cyan-glow/60 fixed top-4 left-1/2 -translate-x-1/2 tracking-[0.3em]">
+      SYS.ONLINE // <span id="hud-time">00:00:00</span>
+    </div>
+  </div>
+
+  <!-- Universe Canvas Layers -->
+  <canvas id="starfield" class="universe-layer fixed inset-0 z-0" aria-hidden="true"></canvas>
+  <canvas id="particles" class="universe-layer fixed inset-0 z-[1] pointer-events-none" aria-hidden="true"></canvas>
+  <div class="nebula nebula-1" aria-hidden="true"></div>
+  <div class="nebula nebula-2" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="cosmic-fog" aria-hidden="true"></div>
+
+  <!-- PRELOADER -->
+  <div id="preloader" class="preloader fixed inset-0 z-[200] flex flex-col items-center justify-center bg-void" role="dialog" aria-label="System boot sequence" aria-busy="true">
+    <div class="preloader-grid"></div>
+    <div class="preloader-content max-w-lg w-full px-6">
+      <div class="flex items-center gap-3 mb-8">
+        <div class="boot-indicator"></div>
+        <span class="font-hud text-xs tracking-[0.4em] text-cyan-glow">AI BOOT SEQUENCE</span>
+      </div>
+      <div id="boot-log" class="font-mono text-sm text-cyan-glow/90 space-y-2 min-h-[200px] mb-8"></div>
+      <div class="progress-container">
+        <div class="flex justify-between font-mono text-[10px] text-cyan-glow/50 mb-2">
+          <span>SYSTEM LOAD</span>
+          <span id="boot-percent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div id="boot-progress" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="voice-wave mt-8 flex justify-center gap-1" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div id="energy-pulse" class="energy-pulse hidden" aria-hidden="true"></div>
+  </div>
+
+  <!-- Developer Mode Overlay -->
+  <div id="dev-mode" class="dev-mode hidden fixed inset-0 z-[195]" aria-hidden="true">
+    <canvas id="matrix-canvas" class="absolute inset-0"></canvas>
+    <div class="dev-mode-panel">
+      <h2 class="font-hud text-2xl text-green-400 mb-2">DEVELOPER MODE</h2>
+      <p class="font-mono text-green-400/80 text-sm mb-4">Achievement Unlocked: Universe Architect</p>
+      <p class="text-white/60 text-sm max-w-md">You found the hidden dimension. Welcome, fellow explorer of the digital cosmos.</p>
+      <button id="close-dev-mode" class="mt-6 px-6 py-2 border border-green-400/50 text-green-400 font-mono text-xs tracking-widest hover:bg-green-400/10 transition-colors">EXIT MATRIX</button>
+    </div>
+  </div>
+
+  <!-- Achievement Toast -->
+  <div id="achievement" class="achievement-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Navigation -->
+  <header class="fixed top-0 left-0 right-0 z-[80] transition-all duration-500" id="main-nav">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between" aria-label="Main navigation">
+      <a href="#hero" class="font-hud text-sm tracking-[0.2em] text-cyan-glow hover:text-white transition-colors magnetic" data-cursor="link">
+        <span class="text-magenta-glow">◈</span> NOVA<span class="text-white/50">.DEV</span>
+      </a>
+      <button id="nav-toggle" class="md:hidden w-10 h-10 flex flex-col items-center justify-center gap-1.5 border border-cyan-glow/30 rounded" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle menu">
+        <span class="nav-bar w-5 h-0.5 bg-cyan-glow"></span>
+        <span class="nav-bar w-5 h-0.5 bg-cyan-glow"></span>
+        <span class="nav-bar w-5 h-0.5 bg-cyan-glow"></span>
+      </button>
+      <ul id="nav-menu" class="nav-menu hidden md:flex items-center gap-1 lg:gap-2">
+        <li><a href="#about" class="nav-link magnetic" data-cursor="link">About</a></li>
+        <li><a href="#skills" class="nav-link magnetic" data-cursor="link">Skills</a></li>
+        <li><a href="#projects" class="nav-link magnetic" data-cursor="link">Projects</a></li>
+        <li><a href="#experience" class="nav-link magnetic" data-cursor="link">Experience</a></li>
+        <li><a href="#services" class="nav-link magnetic" data-cursor="link">Services</a></li>
+        <li><a href="#contact" class="nav-link magnetic btn-glow px-4 py-2" data-cursor="link">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" class="relative z-10">
+
+    <!-- HERO -->
+    <section id="hero" class="hero min-h-screen flex items-center justify-center relative pt-20 pb-16 px-4" data-section="hero">
+      <div class="hero-depth absolute inset-0" data-depth="0.02"></div>
+      
+      <!-- Orbital Command Station -->
+      <div class="command-station relative w-full max-w-5xl mx-auto" data-parallax>
+        <!-- Energy rings -->
+        <div class="orbital-ring ring-1" aria-hidden="true"></div>
+        <div class="orbital-ring ring-2" aria-hidden="true"></div>
+        <div class="orbital-ring ring-3" aria-hidden="true"></div>
+        
+        <!-- Floating tech icons -->
+        <div class="tech-orbit" aria-hidden="true">
+          <div class="tech-icon" style="--i:0">&#60;/&#62;</div>
+          <div class="tech-icon" style="--i:1">CSS</div>
+          <div class="tech-icon" style="--i:2">JS</div>
+          <div class="tech-icon" style="--i:3">UI</div>
+          <div class="tech-icon" style="--i:4">AI</div>
+          <div class="tech-icon" style="--i:5">UX</div>
+        </div>
+
+        <!-- Holographic Avatar -->
+        <div class="avatar-container">
+          <div class="neural-field" aria-hidden="true"></div>
+          <div class="hologram-avatar">
+            <div class="avatar-core">
+              <span class="avatar-initials font-hud">AN</span>
+            </div>
+            <div class="hologram-scan" aria-hidden="true"></div>
+          </div>
+          <div class="data-panel data-panel-left font-mono text-[9px] text-cyan-glow/70" aria-hidden="true">
+            <div>NEURAL LINK: ACTIVE</div>
+            <div>CREATIVITY: 98.7%</div>
+            <div>FOCUS: MAXIMUM</div>
+          </div>
+          <div class="data-panel data-panel-right font-mono text-[9px] text-magenta-glow/70" aria-hidden="true">
+            <div>STATUS: ONLINE</div>
+            <div>MODE: CREATIVE</div>
+            <div>SYNC: COMPLETE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-content relative z-10 text-center mt-8 md:mt-0 md:absolute md:inset-x-0 md:bottom-[15%]">
+        <p class="font-mono text-xs tracking-[0.5em] text-cyan-glow/60 mb-4 animate-fade-in">WELCOME TO THE DIGITAL UNIVERSE</p>
+        <h1 class="font-hud text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold mb-2">
+          <span class="text-white">ALEX</span>
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-glow to-magenta-glow"> NOVA</span>
+        </h1>
+        <div class="role-rotator h-8 md:h-10 mb-8 overflow-hidden">
+          <div id="role-text" class="font-hud text-sm md:text-lg tracking-[0.3em] text-cyan-glow role-slide">FRONTEND DEVELOPER</div>
+        </div>
+        <p class="max-w-xl mx-auto text-white/50 text-sm md:text-base mb-10 px-4">
+          Crafting immersive digital experiences at the intersection of design, code, and cosmic innovation.
+        </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="#projects" class="btn-primary magnetic" data-cursor="button">
+            <span class="btn-inner">EXPLORE UNIVERSE</span>
+          </a>
+          <a href="#projects" class="btn-secondary magnetic" data-cursor="button">
+            <span class="btn-inner">ENTER PROJECTS</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="scroll-indicator absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2" aria-hidden="true">
+        <span class="font-mono text-[9px] tracking-widest text-white/30">SCROLL</span>
+        <div class="scroll-line"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT / DNA -->
+    <section id="about" class="section py-24 md:py-32 px-4 relative" data-section="about">
+      <div class="max-w-7xl mx-auto">
+        <header class="section-header text-center mb-16 md:mb-24">
+          <span class="section-tag font-mono text-xs text-cyan-glow/60 tracking-[0.4em]">SECTOR 01</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">ORIGIN <span class="text-cyan-glow">DNA</span></h2>
+          <p class="text-white/40 mt-4 max-w-lg mx-auto">Decode the developer genome. Click each node to reveal holographic intelligence.</p>
+        </header>
+
+        <div class="dna-scene flex flex-col lg:flex-row items-center justify-center gap-12 lg:gap-20">
+          <div class="dna-helix" id="dna-helix" role="group" aria-label="Developer DNA structure">
+            <div class="dna-strand strand-a"></div>
+            <div class="dna-strand strand-b"></div>
+            <button class="dna-node" data-node="journey" style="--node-i:0" aria-label="Journey - click for details">
+              <span class="node-label">JOURNEY</span>
+            </button>
+            <button class="dna-node" data-node="mission" style="--node-i:1" aria-label="Mission - click for details">
+              <span class="node-label">MISSION</span>
+            </button>
+            <button class="dna-node" data-node="experience" style="--node-i:2" aria-label="Experience - click for details">
+              <span class="node-label">EXPERIENCE</span>
+            </button>
+            <button class="dna-node" data-node="goals" style="--node-i:3" aria-label="Goals - click for details">
+              <span class="node-label">GOALS</span>
+            </button>
+            <button class="dna-node" data-node="vision" style="--node-i:4" aria-label="Vision - click for details">
+              <span class="node-label">VISION</span>
+            </button>
+          </div>
+
+          <div id="dna-panel" class="dna-panel glass-panel w-full max-w-md p-6 opacity-0 translate-y-4 lg:translate-x-8 lg:translate-y-0 transition-all duration-500" aria-live="polite">
+            <div class="panel-glow"></div>
+            <h3 id="dna-panel-title" class="font-hud text-xl text-cyan-glow mb-4">SELECT A NODE</h3>
+            <p id="dna-panel-text" class="text-white/60 leading-relaxed">Interact with the DNA helix to explore the developer's core attributes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS GALAXY -->
+    <section id="skills" class="section py-24 md:py-32 px-4 relative overflow-hidden" data-section="skills">
+      <div class="max-w-7xl mx-auto">
+        <header class="section-header text-center mb-8">
+          <span class="section-tag font-mono text-xs text-magenta-glow/60 tracking-[0.4em]">SECTOR 02</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">SKILLS <span class="text-magenta-glow">GALAXY</span></h2>
+          <p class="text-white/40 mt-4">Hover planets to scan skill data</p>
+        </header>
+
+        <div class="solar-system" id="solar-system" role="list" aria-label="Technology skills as planets">
+          <div class="sun" aria-hidden="true">
+            <span class="font-hud text-xs text-gold-glow">CORE</span>
+          </div>
+          <!-- Planets generated by structure -->
+          <div class="orbit orbit-1"><div class="planet" data-skill="html" role="listitem" tabindex="0"><span class="planet-name">HTML</span><div class="planet-info"><span class="skill-pct">98%</span><span class="skill-meta">24 projects · 6 yrs</span></div></div></div>
+          <div class="orbit orbit-2"><div class="planet" data-skill="css" role="listitem" tabindex="0"><span class="planet-name">CSS</span><div class="planet-info"><span class="skill-pct">96%</span><span class="skill-meta">22 projects · 6 yrs</span></div></div></div>
+          <div class="orbit orbit-3"><div class="planet" data-skill="js" role="listitem" tabindex="0"><span class="planet-name">JS</span><div class="planet-info"><span class="skill-pct">94%</span><span class="skill-meta">20 projects · 5 yrs</span></div></div></div>
+          <div class="orbit orbit-4"><div class="planet" data-skill="tailwind" role="listitem" tabindex="0"><span class="planet-name">TW</span><div class="planet-info"><span class="skill-pct">92%</span><span class="skill-meta">18 projects · 3 yrs</span></div></div></div>
+          <div class="orbit orbit-5"><div class="planet" data-skill="react" role="listitem" tabindex="0"><span class="planet-name">React</span><div class="planet-info"><span class="skill-pct">90%</span><span class="skill-meta">16 projects · 4 yrs</span></div></div></div>
+          <div class="orbit orbit-6"><div class="planet" data-skill="git" role="listitem" tabindex="0"><span class="planet-name">Git</span><div class="planet-info"><span class="skill-pct">88%</span><span class="skill-meta">Daily · 5 yrs</span></div></div></div>
+          <div class="orbit orbit-7"><div class="planet" data-skill="figma" role="listitem" tabindex="0"><span class="planet-name">Figma</span><div class="planet-info"><span class="skill-pct">85%</span><span class="skill-meta">30 designs · 4 yrs</span></div></div></div>
+          <div class="orbit orbit-8"><div class="planet" data-skill="node" role="listitem" tabindex="0"><span class="planet-name">Node</span><div class="planet-info"><span class="skill-pct">82%</span><span class="skill-meta">12 projects · 3 yrs</span></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="section py-24 md:py-32 px-4 relative" data-section="projects">
+      <div class="max-w-7xl mx-auto">
+        <header class="section-header text-center mb-16">
+          <span class="section-tag font-mono text-xs text-cyan-glow/60 tracking-[0.4em]">SECTOR 03</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">PROJECT <span class="text-cyan-glow">PORTALS</span></h2>
+          <p class="text-white/40 mt-4">Dimensional gateways to parallel digital realities</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10" id="portals-grid">
+          <article class="portal-card" data-portal>
+            <div class="portal-ring"></div>
+            <div class="portal-core">
+              <div class="portal-preview bg-gradient-to-br from-cyan-glow/20 to-nebula">
+                <span class="text-4xl opacity-50">🌌</span>
+              </div>
+              <div class="portal-content">
+                <h3 class="font-hud text-lg text-white">Nebula Commerce</h3>
+                <p class="text-white/50 text-sm mt-2">Immersive e-commerce with 3D product visualization and AI recommendations.</p>
+                <div class="flex flex-wrap gap-2 mt-3">
+                  <span class="tech-tag">React</span><span class="tech-tag">Node</span><span class="tech-tag">Three</span>
+                </div>
+                <div class="flex gap-4 mt-4">
+                  <a href="#" class="portal-link" target="_blank" rel="noopener">GitHub</a>
+                  <a href="#" class="portal-link portal-link-primary" target="_blank" rel="noopener">Live Demo</a>
+                </div>
+              </div>
+            </div>
+            <div class="portal-distortion" aria-hidden="true"></div>
+          </article>
+
+          <article class="portal-card" data-portal>
+            <div class="portal-ring"></div>
+            <div class="portal-core">
+              <div class="portal-preview bg-gradient-to-br from-magenta-glow/20 to-nebula">
+                <span class="text-4xl opacity-50">🎮</span>
+              </div>
+              <div class="portal-content">
+                <h3 class="font-hud text-lg text-white">Quantum Dashboard</h3>
+                <p class="text-white/50 text-sm mt-2">Real-time analytics HUD with WebSocket streams and cinematic data viz.</p>
+                <div class="flex flex-wrap gap-2 mt-3">
+                  <span class="tech-tag">Vue</span><span class="tech-tag">D3</span><span class="tech-tag">WS</span>
+                </div>
+                <div class="flex gap-4 mt-4">
+                  <a href="#" class="portal-link">GitHub</a>
+                  <a href="#" class="portal-link portal-link-primary">Live Demo</a>
+                </div>
+              </div>
+            </div>
+            <div class="portal-distortion" aria-hidden="true"></div>
+          </article>
+
+          <article class="portal-card" data-portal>
+            <div class="portal-ring"></div>
+            <div class="portal-core">
+              <div class="portal-preview bg-gradient-to-br from-gold-glow/20 to-nebula">
+                <span class="text-4xl opacity-50">🚀</span>
+              </div>
+              <div class="portal-content">
+                <h3 class="font-hud text-lg text-white">Stellar Landing</h3>
+                <p class="text-white/50 text-sm mt-2">Award-worthy marketing site with scroll-driven storytelling and micro-interactions.</p>
+                <div class="flex flex-wrap gap-2 mt-3">
+                  <span class="tech-tag">HTML</span><span class="tech-tag">CSS</span><span class="tech-tag">JS</span>
+                </div>
+                <div class="flex gap-4 mt-4">
+                  <a href="#" class="portal-link">GitHub</a>
+                  <a href="#" class="portal-link portal-link-primary">Live Demo</a>
+                </div>
+              </div>
+            </div>
+            <div class="portal-distortion" aria-hidden="true"></div>
+          </article>
+
+          <article class="portal-card" data-portal>
+            <div class="portal-ring"></div>
+            <div class="portal-core">
+              <div class="portal-preview bg-gradient-to-br from-green-400/20 to-nebula">
+                <span class="text-4xl opacity-50">🧠</span>
+              </div>
+              <div class="portal-content">
+                <h3 class="font-hud text-lg text-white">Neural Chat UI</h3>
+                <p class="text-white/50 text-sm mt-2">AI chat interface with streaming responses and holographic message bubbles.</p>
+                <div class="flex flex-wrap gap-2 mt-3">
+                  <span class="tech-tag">React</span><span class="tech-tag">OpenAI</span>
+                </div>
+                <div class="flex gap-4 mt-4">
+                  <a href="#" class="portal-link">GitHub</a>
+                  <a href="#" class="portal-link portal-link-primary">Live Demo</a>
+                </div>
+              </div>
+            </div>
+            <div class="portal-distortion" aria-hidden="true"></div>
+          </article>
+
+          <article class="portal-card" data-portal>
+            <div class="portal-ring"></div>
+            <div class="portal-core">
+              <div class="portal-preview bg-gradient-to-br from-purple-500/20 to-nebula">
+                <span class="text-4xl opacity-50">🎨</span>
+              </div>
+              <div class="portal-content">
+                <h3 class="font-hud text-lg text-white">Design System OS</h3>
+                <p class="text-white/50 text-sm mt-2">Component library with live documentation and token-driven theming engine.</p>
+                <div class="flex flex-wrap gap-2 mt-3">
+                  <span class="tech-tag">Storybook</span><span class="tech-tag">TS</span>
+                </div>
+                <div class="flex gap-4 mt-4">
+                  <a href="#" class="portal-link">GitHub</a>
+                  <a href="#" class="portal-link portal-link-primary">Live Demo</a>
+                </div>
+              </div>
+            </div>
+            <div class="portal-distortion" aria-hidden="true"></div>
+          </article>
+
+          <article class="portal-card hidden-portal" data-portal data-secret="true" tabindex="-1" aria-hidden="true">
+            <div class="portal-ring"></div>
+            <div class="portal-core">
+              <div class="portal-preview bg-gradient-to-br from-green-400/30 to-void">
+                <span class="text-2xl">?</span>
+              </div>
+              <div class="portal-content">
+                <h3 class="font-hud text-lg text-green-400">Hidden Portal</h3>
+                <p class="text-white/50 text-sm mt-2">You discovered a secret dimension. The universe rewards the curious.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE TIMELINE -->
+    <section id="experience" class="section py-24 md:py-32 px-4 relative" data-section="experience">
+      <div class="max-w-4xl mx-auto">
+        <header class="section-header text-center mb-16 md:mb-24">
+          <span class="section-tag font-mono text-xs text-gold-glow/60 tracking-[0.4em]">SECTOR 04</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">TIME <span class="text-gold-glow">HIGHWAY</span></h2>
+          <p class="text-white/40 mt-4">Travel through the developer timeline</p>
+        </header>
+
+        <div class="timeline-highway" id="timeline">
+          <div class="timeline-energy-road" aria-hidden="true"></div>
+          <article class="milestone" data-milestone>
+            <div class="milestone-checkpoint"></div>
+            <div class="milestone-hud glass-panel">
+              <time class="font-mono text-cyan-glow text-xs">2020</time>
+              <h3 class="font-hud text-lg mt-2">Junior Developer</h3>
+              <p class="text-white/50 text-sm mt-2">Started the cosmic journey. Built first production apps and learned the craft of clean code.</p>
+              <span class="company-tag">TechStart Inc.</span>
+            </div>
+          </article>
+          <article class="milestone" data-milestone>
+            <div class="milestone-checkpoint"></div>
+            <div class="milestone-hud glass-panel">
+              <time class="font-mono text-cyan-glow text-xs">2022</time>
+              <h3 class="font-hud text-lg mt-2">Frontend Engineer</h3>
+              <p class="text-white/50 text-sm mt-2">Led UI architecture for SaaS platform. Introduced design systems and performance budgets.</p>
+              <span class="company-tag">Orbit Labs</span>
+            </div>
+          </article>
+          <article class="milestone" data-milestone>
+            <div class="milestone-checkpoint"></div>
+            <div class="milestone-hud glass-panel">
+              <time class="font-mono text-cyan-glow text-xs">2024</time>
+              <h3 class="font-hud text-lg mt-2">Senior UI Engineer</h3>
+              <p class="text-white/50 text-sm mt-2">Shipped award-nominated experiences. Mentored team on animation and interaction design.</p>
+              <span class="company-tag">Nova Systems</span>
+            </div>
+          </article>
+          <article class="milestone" data-milestone>
+            <div class="milestone-checkpoint"></div>
+            <div class="milestone-hud glass-panel">
+              <time class="font-mono text-cyan-glow text-xs">2026</time>
+              <h3 class="font-hud text-lg mt-2">Digital Architect</h3>
+              <p class="text-white/50 text-sm mt-2">Building universe-scale interfaces. Open for stellar collaborations.</p>
+              <span class="company-tag">Freelance / Remote</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+    <section id="services" class="section py-24 md:py-32 px-4 relative" data-section="services">
+      <div class="max-w-7xl mx-auto">
+        <header class="section-header text-center mb-16">
+          <span class="section-tag font-mono text-xs text-cyan-glow/60 tracking-[0.4em]">SECTOR 05</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">AI <span class="text-cyan-glow">MODULES</span></h2>
+          <p class="text-white/40 mt-4">Transformation cubes — hover to activate circuits</p>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div class="service-cube" tabindex="0" data-service>
+            <div class="cube-inner">
+              <div class="cube-face cube-front"><span class="cube-icon">◈</span><h3>Web Development</h3></div>
+              <div class="cube-face cube-back"><p>Pixel-perfect, performant websites built with modern standards.</p></div>
+            </div>
+            <div class="cube-circuits" aria-hidden="true"></div>
+          </div>
+          <div class="service-cube" tabindex="0" data-service>
+            <div class="cube-inner">
+              <div class="cube-face cube-front"><span class="cube-icon">◇</span><h3>UI Design</h3></div>
+              <div class="cube-face cube-back"><p>Interfaces that blend aesthetics with intuitive user flows.</p></div>
+            </div>
+            <div class="cube-circuits" aria-hidden="true"></div>
+          </div>
+          <div class="service-cube" tabindex="0" data-service>
+            <div class="cube-inner">
+              <div class="cube-face cube-front"><span class="cube-icon">⬡</span><h3>Landing Pages</h3></div>
+              <div class="cube-face cube-back"><p>High-conversion pages with cinematic storytelling.</p></div>
+            </div>
+            <div class="cube-circuits" aria-hidden="true"></div>
+          </div>
+          <div class="service-cube" tabindex="0" data-service>
+            <div class="cube-inner">
+              <div class="cube-face cube-front"><span class="cube-icon">⚡</span><h3>Performance</h3></div>
+              <div class="cube-face cube-back"><p>Core Web Vitals optimization and lazy-loading strategies.</p></div>
+            </div>
+            <div class="cube-circuits" aria-hidden="true"></div>
+          </div>
+          <div class="service-cube" tabindex="0" data-service>
+            <div class="cube-inner">
+              <div class="cube-face cube-front"><span class="cube-icon">◎</span><h3>Animation</h3></div>
+              <div class="cube-face cube-back"><p>Handcrafted CSS & JS motion that feels alive.</p></div>
+            </div>
+            <div class="cube-circuits" aria-hidden="true"></div>
+          </div>
+          <div class="service-cube" tabindex="0" data-service>
+            <div class="cube-inner">
+              <div class="cube-face cube-front"><span class="cube-icon">▣</span><h3>Responsive</h3></div>
+              <div class="cube-face cube-back"><p>Flawless experiences from mobile to ultra-wide displays.</p></div>
+            </div>
+            <div class="cube-circuits" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMAND CENTER STATS -->
+    <section id="stats" class="section py-24 md:py-32 px-4 relative" data-section="stats">
+      <div class="max-w-6xl mx-auto">
+        <header class="section-header text-center mb-16">
+          <span class="section-tag font-mono text-xs text-magenta-glow/60 tracking-[0.4em]">COMMAND CENTER</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">MISSION <span class="text-magenta-glow">DATA</span></h2>
+        </header>
+
+        <div class="stats-dashboard glass-panel p-6 md:p-10">
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8">
+            <div class="stat-item" data-stat="47">
+              <div class="stat-ring" style="--progress: 94"><svg viewBox="0 0 36 36"><circle class="stat-ring-bg" cx="18" cy="18" r="16"/><circle class="stat-ring-fill" cx="18" cy="18" r="16"/></svg><span class="stat-value font-hud">0</span></div>
+              <span class="stat-label">Projects</span>
+            </div>
+            <div class="stat-item" data-stat="6">
+              <div class="stat-ring" style="--progress: 85"><svg viewBox="0 0 36 36"><circle class="stat-ring-bg" cx="18" cy="18" r="16"/><circle class="stat-ring-fill" cx="18" cy="18" r="16"/></svg><span class="stat-value font-hud">0</span></div>
+              <span class="stat-label">Years Exp</span>
+            </div>
+            <div class="stat-item" data-stat="32">
+              <div class="stat-ring" style="--progress: 88"><svg viewBox="0 0 36 36"><circle class="stat-ring-bg" cx="18" cy="18" r="16"/><circle class="stat-ring-fill" cx="18" cy="18" r="16"/></svg><span class="stat-value font-hud">0</span></div>
+              <span class="stat-label">Clients</span>
+            </div>
+            <div class="stat-item" data-stat="1200">
+              <div class="stat-ring" style="--progress: 76"><svg viewBox="0 0 36 36"><circle class="stat-ring-bg" cx="18" cy="18" r="16"/><circle class="stat-ring-fill" cx="18" cy="18" r="16"/></svg><span class="stat-value font-hud">0</span></div>
+              <span class="stat-label">GitHub</span>
+            </div>
+            <div class="stat-item" data-stat="2847">
+              <div class="stat-ring" style="--progress: 100"><svg viewBox="0 0 36 36"><circle class="stat-ring-bg" cx="18" cy="18" r="16"/><circle class="stat-ring-fill" cx="18" cy="18" r="16"/></svg><span class="stat-value font-hud">0</span></div>
+              <span class="stat-label">Coffee</span>
+            </div>
+            <div class="stat-item" data-stat="250">
+              <div class="stat-ring" style="--progress: 92" data-suffix="K"><svg viewBox="0 0 36 36"><circle class="stat-ring-bg" cx="18" cy="18" r="16"/><circle class="stat-ring-fill" cx="18" cy="18" r="16"/></svg><span class="stat-value font-hud">0</span></div>
+              <span class="stat-label">Lines of Code</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section id="testimonials" class="section py-24 overflow-hidden relative" data-section="testimonials">
+      <div class="max-w-7xl mx-auto px-4 mb-12">
+        <header class="section-header text-center">
+          <span class="section-tag font-mono text-xs text-cyan-glow/60 tracking-[0.4em]">SIGNAL NETWORK</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">TRANSMISSIONS</h2>
+        </header>
+      </div>
+      <div class="testimonial-track" aria-label="Client testimonials">
+        <div class="testimonial-row">
+          <blockquote class="testimonial-card glass-panel"><p>"Alex transformed our vision into a universe-class product. Every pixel breathes innovation."</p><footer><cite>Sarah Chen</cite><span>CEO, Orbit Labs</span></footer></blockquote>
+          <blockquote class="testimonial-card glass-panel"><p>"The most immersive portfolio experience I've ever seen. Sets the bar for frontend craft."</p><footer><cite>Marcus Webb</cite><span>Design Director</span></footer></blockquote>
+          <blockquote class="testimonial-card glass-panel"><p>"Performance, aesthetics, and attention to detail — all at stellar levels."</p><footer><cite>Elena Vasquez</cite><span>CTO, TechStart</span></footer></blockquote>
+          <blockquote class="testimonial-card glass-panel"><p>"Working with Alex felt like having an Iron Man HUD for our entire UI layer."</p><footer><cite>James Okonkwo</cite><span>Product Lead</span></footer></blockquote>
+        </div>
+        <div class="testimonial-row" aria-hidden="true">
+          <blockquote class="testimonial-card glass-panel"><p>"Alex transformed our vision into a universe-class product. Every pixel breathes innovation."</p><footer><cite>Sarah Chen</cite><span>CEO, Orbit Labs</span></footer></blockquote>
+          <blockquote class="testimonial-card glass-panel"><p>"The most immersive portfolio experience I've ever seen. Sets the bar for frontend craft."</p><footer><cite>Marcus Webb</cite><span>Design Director</span></footer></blockquote>
+          <blockquote class="testimonial-card glass-panel"><p>"Performance, aesthetics, and attention to detail — all at stellar levels."</p><footer><cite>Elena Vasquez</cite><span>CTO, TechStart</span></footer></blockquote>
+          <blockquote class="testimonial-card glass-panel"><p>"Working with Alex felt like having an Iron Man HUD for our entire UI layer."</p><footer><cite>James Okonkwo</cite><span>Product Lead</span></footer></blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="section py-24 md:py-32 px-4 relative" data-section="contact">
+      <div class="max-w-2xl mx-auto">
+        <header class="section-header text-center mb-12">
+          <span class="section-tag font-mono text-xs text-cyan-glow/60 tracking-[0.4em]">SECTOR 06</span>
+          <h2 class="font-hud text-3xl md:text-5xl font-bold mt-4">COMM <span class="text-cyan-glow">TERMINAL</span></h2>
+          <p class="text-white/40 mt-4">Establish secure transmission</p>
+        </header>
+
+        <form id="contact-form" class="contact-terminal glass-panel p-6 md:p-10" novalidate>
+          <div class="terminal-header flex items-center gap-2 mb-8 pb-4 border-b border-cyan-glow/20">
+            <span class="terminal-dot bg-red-500"></span>
+            <span class="terminal-dot bg-yellow-500"></span>
+            <span class="terminal-dot bg-green-500"></span>
+            <span class="font-mono text-xs text-cyan-glow/50 ml-2">ai_comm@v1.0</span>
+          </div>
+
+          <div class="space-y-6">
+            <div class="form-field">
+              <label for="name" class="form-label">NAME</label>
+              <input type="text" id="name" name="name" class="form-input" required autocomplete="name" />
+              <span class="field-feedback" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="email" class="form-label">EMAIL</label>
+              <input type="email" id="email" name="email" class="form-input" required autocomplete="email" />
+              <span class="field-feedback" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="subject" class="form-label">SUBJECT</label>
+              <input type="text" id="subject" name="subject" class="form-input" required />
+              <span class="field-feedback" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="message" class="form-label">MESSAGE</label>
+              <textarea id="message" name="message" class="form-input form-textarea" rows="4" required></textarea>
+              <span class="field-feedback" aria-live="polite"></span>
+              <div id="typing-hint" class="typing-hint font-mono text-[10px] text-cyan-glow/40 mt-1 hidden"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-transmit w-full mt-8 magnetic" data-cursor="button">
+            <span class="btn-transmit-text">INITIATE TRANSMISSION</span>
+            <span class="btn-transmit-loading hidden">TRANSMITTING...</span>
+          </button>
+          <div id="form-status" class="mt-4 font-mono text-sm text-center hidden" role="status"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 py-12 px-4 border-t border-white/5">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <p class="font-mono text-xs text-white/30">© 2026 ALEX NOVA · DIGITAL UNIVERSE</p>
+      <div class="flex gap-6">
+        <a href="#" class="text-white/40 hover:text-cyan-glow transition-colors magnetic" aria-label="GitHub">GitHub</a>
+        <a href="#" class="text-white/40 hover:text-cyan-glow transition-colors magnetic" aria-label="LinkedIn">LinkedIn</a>
+        <a href="#" class="text-white/40 hover:text-cyan-glow transition-colors magnetic" aria-label="Twitter">Twitter</a>
+      </div>
+      <p class="font-mono text-[9px] text-white/20">Press ↑↑↓↓←→←→BA for secrets</p>
+    </div>
+  </footer>
+
+  <!-- AI Message Bubble -->
+  <div id="ai-message" class="ai-message hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/universe.js" defer></script>
+</body>
+</html>
